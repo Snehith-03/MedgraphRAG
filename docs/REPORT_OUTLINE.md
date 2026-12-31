@@ -40,8 +40,8 @@ files that already hold its evidence, so writing is mostly assembling. Anything 
 | EXP-001 | Flat RAG 0.72 on a 100-abstract pool | pool too easy (recall 1.00); single run |
 | EXP-002 | Paper-style greedy tree keeps the gold abstract 28-36%; tuned centroid beam-10 keeps 97% | tuned variant chosen on dev; does not beat flat on retrieval |
 | EXP-003 | Flat 0.64, tree-tuned 0.58 (p=0.18, a tie), tree-faithful 0.37 (p<0.001 worse) | tuned tree is ~7x fewer comparisons; comparisons are cheap local dot products |
-| EXP-004/005/008 | Cited sentences supported 0.96 (flat) and 0.96 (tree-tuned) with the fixed splitter; random-passage control 0/142 and 1/144 | no human labels; controls show wrong sources are caught, not subtle distortions |
-| EXP-006/008 | Checker vs labels: 0.80 (original 40, stratified) and 22/23 (fresh) | labels were written by Claude, which helped build the checker; not human validation |
+| EXP-004/005/008 | Cited sentences supported 0.96 (flat) and 0.96 (tree-tuned) with the fixed splitter; random-passage control 0/142 and 1/144 | controls show wrong sources are caught, not subtle distortions |
+| EXP-006/008/011 | Checker vs a human on 40 stratified pairs: 32/40 as first entered (kappa 0.55), 34/40 after the human reviewed disagreements; 22/23 on 23 fresh pairs labelled by Claude only | one human labeller; hard cases over-sampled, not an accuracy figure; the human reviewed after seeing model labels, so quote the "as entered" numbers as the independent ones |
 | EXP-007 | Same setup run 3 times: 0.64, 0.61, 0.61; ~12% of answers flip between runs | corrected the earlier +/-0.08 guess; EXP-001's 0.72 is above all three |
 | EXP-009 | Scan makes N calls/query (20 measured; ~1,100 extrapolated for our pool) vs 1 for the tree | reimplementation, not the repo's code; calls = N by construction; extrapolation is arithmetic |
 
@@ -54,7 +54,7 @@ files that already hold its evidence, so writing is mostly assembling. Anything 
 
 ## 7. Conclusion and future work
 - What is established: the faithful tree fails with free tags and a tuned variant recovers it; per-call cost versus an LLM scan; a checker that rejects wrong sources.
-- TODO future work: human labels, bottom-up refinement and query tags (bounded), second LLM, repeats of the tree runs, replay demo.
+- TODO future work: more human labellers, bottom-up refinement and query tags (bounded), second LLM, repeats of the tree runs, replay demo.
 
 ## Appendices
 - A: decisions D001-D011. B: experiment log EXP-001..009. C: how to reproduce (README). D: licences (D009).
@@ -65,7 +65,7 @@ files that already hold its evidence, so writing is mostly assembling. Anything 
 | "I reimplemented the tag-tree idea cheaply on free resources" | repo, 19 tests | "it beats the paper" or "it beats flat RAG" |
 | "The paper-style greedy search fails on free MeSH tags; a tuned search recovers it" | EXP-002/003 | "the paper's method is wrong" |
 | "A tag-tree query costs 1 LLM call; an LLM scan costs about N" | EXP-003, EXP-009 | "I measured 1,100 calls" (it is extrapolated) |
-| "The checker rejects wrong sources" | controls 0/142, 3/142 | "the checker is human-validated" |
+| "The checker rejects wrong sources" | controls 0/142, 3/142 | "the checker is validated on a large human benchmark" (one labeller, 40 pairs) |
 | "Run-to-run noise is about 3 points of accuracy" | EXP-007 | "differences under ~6 points are real" |
 Likely questions: why one LLM call is a fair cost metric; what cosine similarity measures; why complete linkage stalls
 at 123 top nodes; why accuracy is capped; what NLI entailment means; what MIT licence allows.

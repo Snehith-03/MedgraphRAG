@@ -193,3 +193,41 @@ Raw: results/exp_tree-tuned_rep1.jsonl. Table: `python scripts/make_results_tabl
 **Reading:** the tuned tree does not reproduce flat RAG's best run, but no single paired test separates them, and
 with 100 questions a 4-point gap is within what noise and sampling can produce. The honest wording stays "not
 distinguishable from flat on accuracy, with a point estimate about 4 points lower". A second repeat will complete the set.
+
+## EXP-011 Human validation of the citation checker: one person labels the 40 stratified pairs (local, 0 LLM calls)
+**Setup:** the same 40 pairs as EXP-006 (23 real, 10 wrong-source, 7 where the old checker said "not supported"), blind
+sheet, labelled by the project's student (1 = the passage states the claim or it clearly follows, 0 = not). The student
+did not see the checker's answers (key.json) or Claude's labels while entering the first 24 labels.
+**Process, in order (read before quoting any number):**
+1. Labels for ids 0-23 entered first and saved untouched. Compared with Claude's labels: 21/24 agree; the 3 differences
+   (ids 2, 15, 23) were two verbatim copies of passage sentences and one merged claim. Those differences and the rule
+   "supports means the passage says it, even for negative findings" were then explained to the student.
+2. Labels for ids 24-39 were entered AFTER that explanation (the rule was clarified, no labels were shown).
+3. The student then set ids 2, 15 and 23 to 1, and, after Claude pointed out that the passage never mentions the claim's
+   topic, id 24 to 0. Copies: `sheet_human_final.csv` (as entered), `sheet_human_reviewed.csv` (after review). Local only.
+**Version "as entered" (the independent one):** 28 ones / 12 zeros. Agrees with Claude on 36/40 (0.90, kappa 0.75).
+**Version "after review":** 30 ones / 10 zeros. Identical to Claude's labels on 40/40 by construction (the 4 changes were
+exactly the 4 disagreements), so this agreement is NOT independent and must not be quoted as such.
+**Checker vs the student's labels** (threshold 0.5 fixed in advance; all settings scored on the same pairs):
+| Setting | As entered | After review |
+|---|---|---|
+| old: legacy splitter, 2-sentence windows (EXP-004..006) | 30/40 (0.75), kappa 0.46 | 32/40 (0.80), kappa 0.56 |
+| **default now: fixed splitter, 2-sentence windows** | **32/40 (0.80), kappa 0.55** | **34/40 (0.85), kappa 0.65** |
+| fixed splitter, 3-sentence windows | 32/40 (0.80), kappa 0.52 | 36/40 (0.90), kappa 0.75 |
+Error types, default setting: as entered 3 too lenient (ids 1, 15, 23) and 5 too strict; after review 1 too lenient (id 1:
+a wrong-source pair accepted at p = 0.59, which student and Claude both labelled 0) and 5 too strict (ids 2, 6, 16, 19, 35,
+the checker rejecting evidence the student accepts). Ids 15 and 23 were verbatim copies the checker rightly accepted.
+By pair type (default, after review): real 23/23, wrong-source 9/10, previously-"not supported" 2/7.
+**Reading:**
+- The checker agrees with a human on about 80% of this deliberately hard sample (0.80 as entered, 0.85 after review).
+  This is not an accuracy figure: the sample over-represents hard cases, and the 100-answer support rates in EXP-008 are
+  the better estimate of overall behaviour.
+- Its mistakes are mostly false alarms (rejecting good evidence), the safe direction: the 0.96 supported rate is more
+  likely an underestimate than an overestimate.
+- A human's own first pass differed from the model's labels on 4/40 pairs (10%), so even labelling is noisy; kappa of the
+  checker with the human (0.55-0.65) is therefore not far from human-vs-model (0.75) given only 40 pairs.
+- The splitter fix and the span-3 idea came from these same 40 pairs, so their gains here are not independent evidence.
+  D011 stands: span 3 gains 2 pairs on this set (34 -> 36 after review, 32 -> 32 as entered), too little to change the default.
+**Limits:** one human labeller; 40 pairs (stratified, not random); borderline cases decided by one person; first-pass
+purity is partial for ids 24-39 (rule clarified before labelling); no subtly distorted claims (dropped qualifier) were
+in the sample, so sensitivity to them is still unmeasured.

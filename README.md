@@ -25,7 +25,7 @@ can the tag-tree idea be rebuilt cheaply, with embeddings instead of an LLM scan
 | **C1** tag-tree retrieval | MeSH tags, paper-style agglomerative clustering, top-down search by embeddings | Built and evaluated. Bottom-up refinement and LLM query tags **not** implemented. |
 | ~~C2~~ free knowledge tiers | Own docs, open PubMed text, MeSH tiers | **Dropped** (decision D010): MeSH is used only as the tree's free tags |
 | **C3** evaluation harness | Accuracy, LLM calls per query, latency; flat RAG vs tag tree vs an LLM scan | Flat and tag tree compared; run-to-run noise measured; the scan's per-query cost measured on a tiny pool (our reimplementation) and extrapolated |
-| **C4** citation-support check | Cited answers plus a local NLI checker | Built and run on flat and tag tree; checked against labels written by Claude. **Human labels still pending.** |
+| **C4** citation-support check | Cited answers plus a local NLI checker | Built and run on flat and tag tree; checked against 40 pairs labelled by a human (and 23 more by Claude). One labeller, so a first check, not a benchmark. |
 
 ## Results so far (PubMedQA, 100 held-out questions, pool of 1,100 abstracts)
 Same LLM (`gemini-3.5-flash-lite`), prompt and k=5 for every method; only retrieval differs. One run per row (flat RAG was repeated three times, see below).
@@ -48,10 +48,7 @@ Always answering "yes" scores 0.53. **How to read this:**
 sentences were judged supported by their cited passage for both flat RAG (137/142) and the tuned tree (138/144); the two retrievers
 are indistinguishable here. A random passage was judged supporting 0 of 142 and 1 of 144 times, and a wrong passage from the same
 question 3 of 142 and 2 of 144 times. So the checker separates right from wrong source.
-Against 63 labelled pairs the checker agreed on 56: 34 of the first 40 (which motivated the fixes, so not independent) and 22 of 23 fresh
-pairs. These are stratified samples that over-represent hard cases, so this is not an accuracy figure. **All labels were written
-by Claude, which also helped build the checker, so this is not human validation.** The model mostly copies sentences, which is easy
-to support, and the checker's ability to catch subtle distortions (a dropped qualifier) is unmeasured.
+**Human check:** one person labelled 40 stratified pairs (hard cases over-sampled, so this is not an accuracy figure). The checker agreed with them on 32/40 as first entered (kappa 0.55) and on 34/40 after they reviewed their disagreements (kappa 0.65). Its errors are mostly false alarms, rejecting evidence the human accepts, which is the safe direction. On 23 further fresh pairs labelled only by Claude it agreed on 22. The splitter fix came from these same 40 pairs, so that gain is not independent evidence. The model mostly copies sentences, which is easy to support, and the checker's ability to catch subtle distortions (a dropped qualifier) is unmeasured.
 
 ## Limitations (read these first)
 - Tags come from PubMedQA's MeSH terms, not from an LLM as in the paper; summaries are the most frequent tags, not LLM-written. See decision D007 in [`docs/DECISIONS.md`](docs/DECISIONS.md).
