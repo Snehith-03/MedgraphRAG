@@ -84,6 +84,12 @@ if runs["flat"]:
                 out.append(f"- {reps[i][0]} vs {reps[j][0]}: identical predictions on {same}/100, p = {p:.2f}")
     tuned = runs["tree-tuned"]
     if len(tuned) >= 2:
+        out += ["", "**Run-to-run noise (tag tree, tuned, identical setup):**", ""]
+        for i in range(len(tuned)):
+            for j in range(i + 1, len(tuned)):
+                a, b, p = mcnemar_p(tuned[i][1], tuned[j][1])
+                same = sum(x["prediction"] == y["prediction"] for x, y in zip(tuned[i][1], tuned[j][1]))
+                out.append(f"- {tuned[i][0]} vs {tuned[j][0]}: identical predictions on {same}/100, p = {p:.2f}")
         out += ["", "**Tag tree (tuned) repeats vs the flat repeats, on mean accuracy:**", "",
                 f"- tree-tuned mean {statistics.mean(sum(r['correct'] for r in rows) / 100 for _, rows in tuned):.3f} over {len(tuned)} runs "
                 f"vs flat mean {statistics.mean(sum(r['correct'] for r in rows) / 100 for _, rows in reps):.3f} over {len(reps)} runs"]

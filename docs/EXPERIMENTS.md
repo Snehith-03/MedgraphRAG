@@ -175,3 +175,21 @@ and extrapolated to 1,100.
 per-call time and tokens; it is not independent evidence about the repo. Q=1 assumed (a longer question is split into
 several chunks in the repo, adding calls). Five queries, gold always in the pool, one model. The repo's own summaries
 are LLM-written and richer than our first-section stand-in, so its accuracy may differ from ours.
+
+## EXP-010 Tag tree (tuned) repeated: one extra identical run, 100 real calls (second repeat still to do)
+**Config:** identical to the tuned tag tree in EXP-003 (centroid scoring, beam 10, k=5, same questions, prompt, LLM,
+temperature 0), run again with the cache bypassed (`run_method.py tree-tuned --fresh --tag rep1`).
+Raw: results/exp_tree-tuned_rep1.jsonl. Table: `python scripts/make_results_table.py` -> results/summary_table.md.
+**Results:**
+| Run | Accuracy | Gold abstract retrieved | Comparisons / query | LLM calls / query | Latency median / p90 (s) |
+|---|---|---|---|---|---|
+| tuned, EXP-003 | 0.58 | 0.97 | 504 | 1 | 1.32 / 11.11 |
+| tuned, repeat 1 | 0.58 | 0.97 | 504 | 1 | 1.25 / 4.97 |
+- Retrieval is deterministic: both runs retrieved identical chunks on 100/100 questions.
+- The two tuned runs gave identical predictions on 86/100 questions (about 14% flip, similar to the flat repeats'
+  ~12%); the flips cancel in the total (McNemar p = 1.00).
+- Paired against the first flat run: tuned run 1 p = 0.18 (10 vs 4), tuned repeat 1 p = 0.15 (9 vs 3). Neither is significant.
+- Mean accuracy: tuned 0.580 over 2 runs, flat 0.620 over 3 runs, a 4-point gap.
+**Reading:** the tuned tree does not reproduce flat RAG's best run, but no single paired test separates them, and
+with 100 questions a 4-point gap is within what noise and sampling can produce. The honest wording stays "not
+distinguishable from flat on accuracy, with a point estimate about 4 points lower". A second repeat will complete the set.
