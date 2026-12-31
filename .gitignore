@@ -1,0 +1,13 @@
+.venv/
+caches/
+__pycache__/
+*.pyc
+.env
+data/raw/
+data/processed/
+*.log
+.pytest_cache/
+data/cache/
+.vscode/
+results/cited_*.jsonl
+data/labels/

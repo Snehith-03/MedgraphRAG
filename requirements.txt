@@ -1,0 +1,12 @@
+# Versions below are the ones this project was developed and tested with (Python 3.12, Windows 11).
+# Install the CPU build of PyTorch first (small, no GPU needed):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+# then:  pip install -r requirements.txt
+sentence-transformers==6.3.0
+transformers==5.27.1
+numpy==2.6.0
+pandas==3.1.2
+pyarrow==27.0.0
+huggingface_hub==2.8.0
+# only needed to extract text from the paper PDF (scripts are optional):
+pypdf==7.4.2
