@@ -1,9 +1,13 @@
 """Load the 100 sampled PubMedQA questions and build the shared retrieval corpus."""
 import json
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-QUESTIONS_FILE = ROOT / "data" / "processed" / "pubmedqa_100.jsonl"
+# Default: the main 100-question set. MEDRAG_DATA_DIR points the whole pipeline at another folder (used for the
+# independent second question set, "set B"), so nothing else in the code changes.
+DATA_DIR = Path(os.environ.get("MEDRAG_DATA_DIR", ROOT / "data" / "processed"))
+QUESTIONS_FILE = DATA_DIR / "pubmedqa_100.jsonl"
 
 
 def load_questions(path: Path = QUESTIONS_FILE) -> list[dict]:
@@ -11,7 +15,7 @@ def load_questions(path: Path = QUESTIONS_FILE) -> list[dict]:
         return [json.loads(line) for line in f]
 
 
-POOL_FILE = ROOT / "data" / "processed" / "pool.jsonl"
+POOL_FILE = DATA_DIR / "pool.jsonl"
 
 
 def load_pool(path: Path = POOL_FILE) -> list[dict]:

@@ -8,6 +8,7 @@ Options: --fresh (bypass the LLM cache: real calls, valid latency)  --limit N
 Output: results/exp_<method>.jsonl and a printed summary.
 """
 import json
+import os
 import pickle
 import statistics
 import sys
@@ -16,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, "src")
 from medrag.baseline import FlatRAG
-from medrag.data import build_pool_chunks, load_pool, load_questions
+from medrag.data import DATA_DIR, build_pool_chunks, load_pool, load_questions
 from medrag.embed import Embedder
 from medrag.llm import LLM
 from medrag.treerag import TreeRAG
@@ -35,13 +36,13 @@ emb = Embedder()
 if method == "flat":
     rag = FlatRAG(chunks, emb, llm, k=K)
 else:
-    tree = pickle.load(open("data/processed/tagtree.pkl", "rb"))  # paper's all-pairs merge rule
+    tree = pickle.load(open(DATA_DIR / "tagtree.pkl", "rb"))  # paper's all-pairs merge rule
     cfg = {"tree-faithful": dict(mode="summary", beam=1), "tree-tuned": dict(mode="centroid", beam=10)}[method]
     rag = TreeRAG(chunks, emb, llm, tree, k=K, target_size=10, **cfg)
 print(f"{method} | {len(questions)} questions | pool {len(pool)} abstracts | k={K} | {llm.provider}/{llm.model} | fresh={fresh}")
 
 tag = sys.argv[sys.argv.index("--tag") + 1] if "--tag" in sys.argv else ""  # e.g. --tag rep1 keeps EXP-003 files intact
-out = Path("results") / f"exp_{method}{'_' + tag if tag else ''}.jsonl"
+out = Path(os.environ.get("MEDRAG_RESULTS_DIR", "results")) / f"exp_{method}{'_' + tag if tag else ''}.jsonl"
 rows = []
 with out.open("w", encoding="utf-8") as f:
     for i, q in enumerate(questions, 1):

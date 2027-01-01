@@ -9,10 +9,11 @@ import sys
 import time
 
 sys.path.insert(0, "src")
+from medrag.data import DATA_DIR
 from medrag.embed import Embedder
 from medrag.tagtree import add_summaries, build_tree, clean_tags
 
-pool = [json.loads(l) for l in open("data/processed/pool.jsonl", encoding="utf-8")]
+pool = [json.loads(l) for l in open(DATA_DIR / "pool.jsonl", encoding="utf-8")]
 tags_per_doc = [p["meshes"] for p in pool]
 
 t0 = time.time()
@@ -34,6 +35,6 @@ for linkage, fname in (("complete", "tagtree.pkl"), ("average", "tagtree_avg.pkl
     for i in top:
         n = tree.nodes[i]
         print(f"    top node {i}: {len(n.members)} abstracts | {n.summary[:110]}")
-    with open(f"data/processed/{fname}", "wb") as f:
+    with open(DATA_DIR / fname, "wb") as f:
         pickle.dump(tree, f)
-    print(f"    saved data/processed/{fname}")
+    print(f"    saved {DATA_DIR / fname}")
