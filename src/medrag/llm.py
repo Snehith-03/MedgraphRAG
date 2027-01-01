@@ -26,6 +26,10 @@ def load_env(path: Path = ROOT / ".env") -> dict:
     return env
 
 
+class CacheMiss(RuntimeError):
+    """Raised in cache_only mode when a request has not been answered before."""
+
+
 class LLM:
     def __init__(self, provider=None, min_interval=4.1, max_retries=5):
         env = load_env()
@@ -40,6 +44,7 @@ class LLM:
         self.max_retries = max_retries
         self._last_call = 0.0
         self.use_cache = True   # set False to force real calls (needed for valid latency numbers)
+        self.cache_only = False  # set True to GUARANTEE zero API calls: a cache miss raises instead of calling
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
         self.reset_stats()
 
@@ -59,6 +64,8 @@ class LLM:
             self.stats["cache_hits"] += 1
             rec = json.loads(cache_file.read_text(encoding="utf-8"))
             return {"text": rec["text"], "cached": True, "latency_s": 0.0}
+        if self.cache_only:
+            raise CacheMiss("this exact request is not in the cache; cache_only mode makes no API calls")
 
         text, pt, ot = self._call_with_retry(prompt, system, temperature)
         # Latency = the successful request only. Rate-limiter pauses and 429 retry waits are
