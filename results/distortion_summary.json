@@ -1,0 +1,74 @@
+{
+ "span2|number changed": {
+  "n": 58,
+  "rejected": 53,
+  "still_supported": 5,
+  "median_p_entail": 0.003
+ },
+ "span2|opposite word": {
+  "n": 38,
+  "rejected": 35,
+  "still_supported": 3,
+  "median_p_entail": 0.001
+ },
+ "span2|negation inserted": {
+  "n": 60,
+  "rejected": 51,
+  "still_supported": 9,
+  "median_p_entail": 0.002
+ },
+ "span2|hedge removed/strengthened": {
+  "n": 24,
+  "rejected": 3,
+  "still_supported": 21,
+  "median_p_entail": 0.991
+ },
+ "span2|entity swapped": {
+  "n": 27,
+  "rejected": 22,
+  "still_supported": 5,
+  "median_p_entail": 0.001
+ },
+ "span2|harmless edit (control)": {
+  "n": 60,
+  "rejected": 0,
+  "still_supported": 60,
+  "median_p_entail": 0.994
+ },
+ "span3|number changed": {
+  "n": 58,
+  "rejected": 52,
+  "still_supported": 6,
+  "median_p_entail": 0.008
+ },
+ "span3|opposite word": {
+  "n": 38,
+  "rejected": 35,
+  "still_supported": 3,
+  "median_p_entail": 0.001
+ },
+ "span3|negation inserted": {
+  "n": 60,
+  "rejected": 51,
+  "still_supported": 9,
+  "median_p_entail": 0.002
+ },
+ "span3|hedge removed/strengthened": {
+  "n": 24,
+  "rejected": 3,
+  "still_supported": 21,
+  "median_p_entail": 0.991
+ },
+ "span3|entity swapped": {
+  "n": 27,
+  "rejected": 22,
+  "still_supported": 5,
+  "median_p_entail": 0.001
+ },
+ "span3|harmless edit (control)": {
+  "n": 60,
+  "rejected": 0,
+  "still_supported": 60,
+  "median_p_entail": 0.994
+ }
+}
