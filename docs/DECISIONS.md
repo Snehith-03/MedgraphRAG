@@ -59,3 +59,40 @@ evidence (3 repaired pairs across both label sets, 0 broken), and keeping span 2
 **Rejected:** (1) adopting span 3 now: wait for human labels and subtle-distortion pairs. (2) tuning the 0.5 threshold:
 it was fixed in advance and stays fixed. (3) re-scoring the first 40 pairs as validation of the fixes: they motivated
 the fixes, so a fresh set was drawn instead.
+
+## D012 One `ask()` entry point, a cache-only guard, and a saved embedding matrix
+**Decision:** add `src/medrag/pipeline.py` with `MedRAG.ask(question)` / `ask()`: retrieve (flat or tag tree), one cited-answer
+LLM call, then the local citation check, returned as one plain dictionary. `scripts/ask.py` is a thin command-line wrapper.
+Two supporting choices: (1) `LLM.cache_only` makes a cache miss raise `CacheMiss` instead of calling the API, so a command can
+promise zero calls; (2) the chunk embedding matrix is saved under `data/cache/`, keyed by a hash of the chunk ids and the
+embedding model, so start-up takes seconds instead of re-embedding all 3,685 chunks (about 2 minutes) every time.
+**Why:** until now the parts were joined only inside evaluation scripts. A single entry point makes the project usable and
+demonstrable, gives a demo page or tests one thing to call, and re-uses the already-tested pieces without changing them.
+**Rejected:** (a) a web server or REST API: nothing needs one, and a hosted LLM endpoint would expose the free-tier key and
+quota; (b) re-implementing retrieval or the checker inside `ask()`: it would let the demo drift from what was evaluated;
+(c) making `--cache-only` the default: a new user would get nothing for a new question.
+**Limits:** answers come from the 1,100-abstract pool, so questions outside that topic range find weak evidence; the cache
+lives in `data/cache/` (not in the repository), so a fresh clone must make one real call per new question.
+
+## D013 Website: a static replay site on GitHub Pages, with a host-agnostic backend for a live demo
+**Context:** the project is to be a public website. A live backend needs about 2 GB of RAM (measured: about 1.2 GB steady,
+1.4 GB peak with the citation check; see HOSTING_LIMITS.md). Free tiers read from the providers' own pages: Render and
+Railway have 512 MB, Fly.io needs a card and costs more than its allowance for 2 GB, PythonAnywhere has 512 MB of disk
+and an outbound allowlist, Hugging Face Spaces needs a paid PRO plan for Docker or Gradio Spaces, Koyeb was not readable,
+Cloud Run fits but needs a billing account with a card. GitHub Pages is free but static only.
+**Decision:** (1) the public site is a static replay of the logged results, hosted on GitHub Pages, built from an export
+of cache-only `ask()` answers (no API calls, no key, no quota); (2) the backend is written as a small, host-agnostic
+service so the same code can run locally for the viva or on a paid or card-backed host later without a rewrite; (3) the
+page says plainly that it replays logged results and shows the real accuracy numbers.
+**Rejected:** a free live backend (no confirmed host); Cloud Run now (needs a card, and the budget is zero); dropping the
+citation check to fit a smaller host (still above 512 MB, and the check is the project's "checkable" claim); a
+bring-your-own-key browser app (key handling and retrieval in the browser are too much work for the time left).
+**Reconsider if:** a host is found that fits for free, or the student chooses to add a payment method to Cloud Run.
+
+## D014 A second question set for replication, selected by an environment variable
+**Context:** repeated runs on the same 100 questions cannot narrow a gap's interval; more questions can. **Decision:** add
+"set B" (100 new labelled questions, seed 43, same 1,000 distractors) in `data/set_b/`, selected by `MEDRAG_DATA_DIR`
+(pool, questions and tree all follow it) with results in a separate folder via `MEDRAG_RESULTS_DIR`. Defaults are
+unchanged, so every set-A script behaves exactly as before and the set-A tables cannot be contaminated. Method settings
+stay frozen from the set-A dev set; nothing is tuned on set B. **Rejected:** enlarging the existing pool with more
+questions (would change set A's setup and invalidate earlier numbers); copying the scripts for set B (duplicate code).

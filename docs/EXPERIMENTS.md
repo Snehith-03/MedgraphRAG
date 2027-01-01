@@ -231,3 +231,104 @@ By pair type (default, after review): real 23/23, wrong-source 9/10, previously-
 **Limits:** one human labeller; 40 pairs (stratified, not random); borderline cases decided by one person; first-pass
 purity is partial for ids 24-39 (rule clarified before labelling); no subtly distorted claims (dropped qualifier) were
 in the sample, so sensitivity to them is still unmeasured.
+
+## EXP-012 Distortion test of the citation checker (rule-made wrong claims, no LLM calls, no human labels)
+**Question:** EXP-004 to EXP-011 show the checker rejects wrong *sources*. Does it also reject a *right source with a
+subtly wrong claim*? **Method:** `scripts/distortion_test.py --per-type 60` (seed 5). Take the 169 unique cited evidence
+sentences from `results/cited_flat.jsonl` and `results/cited_tree-tuned.jsonl`; keep the 163 the default checker judged
+supported against their own cited passage. Make a wrong version by one rule-made edit, and check it against the SAME
+cited passage. A distorted claim is wrong by construction, so no human label is needed. A harmless edit (lower-case first
+letter, drop the final full stop) is the control: it must still be supported. **Config:** default checker (fixed splitter,
+2-sentence windows, threshold 0.5), plus 3-sentence windows as a sensitivity row. **Raw output:**
+`results/distortion_summary.json` (counts only; no passage text is saved).
+| Edit type | n | rejected (good) | 95% interval | still supported (missed) |
+|---|---|---|---|---|
+| number changed | 58 | 53 | 0.81-0.96 | 5 |
+| opposite word | 38 | 35 | 0.79-0.97 | 3 |
+| negation inserted | 60 | 51 | 0.74-0.92 | 9 |
+| **hedge removed or strengthened (may/could -> will)** | 24 | **3** | 0.04-0.31 | **21** |
+| entity swapped (men/women, control/intervention, ...) | 27 | 22 | 0.63-0.92 | 5 |
+| harmless edit (control) | 60 | 0 | 0.00-0.06 | 60 (should be supported) |
+3-sentence windows: identical except "number changed" 52/58 rejected (6 missed).
+**Reading:**
+- The checker catches about 80 to 95% of changed numbers, opposite words, inserted negations and swapped entities, and
+  it does not reject harmless edits (0/60), so it is not simply rejecting every change.
+- **Concrete weakness: it almost never notices a hedge turned into a certainty.** "could compromise" -> "will
+  compromise" still scored 0.92; 21 of 24 such edits were accepted. NLI models treat "X could be true" and "X is true"
+  as close. A citation that overstates the source would pass this checker.
+- It misses roughly 15% of inserted negations (e.g. "significantly greater" -> "not significantly greater" was accepted at 0.85).
+- Misses are not uniform: lower-case-first-letter style edits are harmless, but a few misses are edits that change little
+  (see limits), so the true miss rate on real distortions is probably a little lower than shown.
+**Limits:** rule-made edits, not edits a real model makes; n <= 60 per type, wide intervals; a few edits are weak or
+ambiguous (a changed digit inside "HIV-1/2", "2000" -> "4000" inside a date, "control" -> "intervention" in a different
+sense, "all subjects were not reliable"), so some "missed" cases are arguably not distortions; the cited passage is the
+only premise; one general-domain NLI model; sentences come from answers on one dataset. This measures **sensitivity to
+distortions**, not agreement with a human (EXP-011) and not overall support rate (EXP-008).
+
+## EXP-013 Tuned tag tree, second repeat, and a pooled test over all repeated runs (100 LLM calls)
+**Question:** EXP-010 left "flat 0.62 (3 runs) vs tuned tree 0.58 (2 runs)" unresolved. Does a third tree run change the
+picture, and what do all runs say together? **Config:** identical to EXP-003: `python scripts/run_method.py tree-tuned
+--fresh --tag rep2` (centroid search, beam 10, k = 5, same questions, prompt, model; no cache). **Raw file:**
+`results/exp_tree-tuned_rep2.jsonl`; table regenerated with `scripts/make_results_table.py` (`results/summary_table.md`).
+| Method | Run accuracies | Mean | Gold abstract retrieved | Comparisons | Calls |
+|---|---|---|---|---|---|
+| flat RAG | 0.64, 0.61, 0.61 | 0.620 | 0.99 | 3685 | 1 |
+| tag tree, tuned | 0.58, 0.58, **0.55** | 0.570 | 0.97 | 504 | 1 |
+New run: 55/100, predictions yes 47 / maybe 27 / no 26 (gold 53 / 12 / 35), 100 real calls, latency median 1.45 s, p90 3.73 s.
+Retrieval was identical to the earlier tree runs (deterministic). Run-to-run: rep2 agrees with the first tree run on 88/100
+predictions (McNemar p = 0.51) and with rep1 on 87/100 (p = 0.51).
+**Pooled test (new, added to the table script):** per question, (flat runs correct) minus (tree runs correct), both out of 3;
+questions are the paired unit.
+- mean gap, flat minus tree: **+0.050** accuracy; bootstrap 95% interval over questions **-0.003 to +0.107** (10,000 resamples, seed 0)
+- questions where flat was right more often: 14; where the tree was: 8; exact sign test p = 0.286
+**Reading:**
+- Every flat run (0.61 to 0.64) is above every tree run (0.55 to 0.58), and the pooled gap is 5 points, so the tree's point
+  estimate is lower than flat's, and it did not get better with repeats.
+- The pooled interval just touches zero and the sign test is not significant, so with 100 questions **we still cannot call it a
+  real difference**. Report it as "not distinguishable, with a 5-point lower point estimate for the tree", not as a tie and not
+  as a loss. The earlier wording "ties flat" (EXP-003, README) was too generous and is corrected.
+- The tree's advantage stays cost: about 7x fewer comparisons, and one LLM call against about 1,100 for the repo-style scan.
+- A firmer answer needs more questions (the only way to narrow the interval), not more repeats of the same 100.
+**Limits:** the interval and p-value treat the 100 questions as the sample and do not model LLM noise separately; only
+three runs per method; one model; one dataset.
+
+## EXP-014 Replication on 100 new questions ("set B"): flat RAG vs tuned tag tree (206 LLM calls, of which 200 are the runs)
+**Question:** EXP-013 left flat ahead of the tuned tree by 5 points on set A with an interval that just touched zero. Does
+the gap appear on questions the tree settings were never near? **Design:** `scripts/build_set_b.py` draws 100 labelled
+PubMedQA questions with seed 43 from the 900 labelled questions not in set A (overlap, duplicate and distractor checks are
+asserted in the script). Pool B = those 100 abstracts + the SAME 1,000 distractors as set A's pool (1,100 abstracts, 3,691
+chunks). A new tag tree was built on pool B (`MEDRAG_DATA_DIR=data/set_b`, paper's complete-linkage rule; it stalls at 8
+layers and 121 top nodes, like set A). **Frozen settings, nothing tuned on set B:** flat RAG, and tree-tuned = centroid
+search, beam 10, k = 5, same prompt and model, `--fresh` (no cache). One run per method:
+`MEDRAG_DATA_DIR=data/set_b MEDRAG_RESULTS_DIR=results/set_b python scripts/run_method.py <method> --fresh`.
+**Raw files:** `results/set_b/exp_flat.jsonl`, `results/set_b/exp_tree-tuned.jsonl`; analysis `scripts/analyze_set_b.py` ->
+`results/set_b/summary.md`. **Hygiene:** before the runs, 3 questions per method were run to check the file paths (6 calls);
+those answers were seen (1 of 3 correct for each method) but nothing was changed afterwards and the smoke files were deleted.
+The two full runs re-asked every question with the cache bypassed.
+| Set B, one run | Accuracy | 95% interval | Gold abstract retrieved | Comparisons | Latency median / p90 (s) |
+|---|---|---|---|---|---|
+| flat RAG | 0.65 (65/100) | 0.55 to 0.74 | 0.99 | 3691 | 3.11 / 4.16 |
+| tag tree, tuned | 0.67 (67/100) | 0.57 to 0.75 | 0.97 | 547 | 1.79 / 3.77 |
+Label counts on set B: 49 yes, 37 no, 14 maybe (always-yes = 0.49). Paired on set B: only flat correct 1, only tree correct
+3, exact McNemar p = 0.625. Predictions: flat yes 46 / maybe 26 / no 28; tree yes 45 / maybe 27 / no 28.
+**Gap = flat minus tree, per question, bootstrap 95% interval over questions (10,000 resamples, seed 0):**
+| Sample | Mean gap | Interval |
+|---|---|---|
+| set A, 100 questions (mean of 3 runs each) | +0.050 | -0.003 to +0.107 |
+| set B, 100 questions (1 run each) | -0.020 | -0.060 to +0.020 |
+| **A + B, 200 questions** | **+0.015** | **-0.018 to +0.048** |
+Paired McNemar on 200 questions (first run of set A + the set-B run): only flat correct 11, only tree correct 7, p = 0.481.
+**Reading:**
+- **The 5-point gap did not replicate.** On new questions the tree was 2 points AHEAD, so the set-A deficit was at least
+  partly a feature of those particular 100 questions and not a steady cost of the tree.
+- Over all 200 questions the gap is 1.5 points with an interval from -1.8 to +4.8 points. The data are compatible with no
+  difference and with flat being a few points better; they rule out a cost much larger than about 5 points (subject to the
+  caveat below). Report it as "not distinguishable; at most a few points either way", not as a tie proven and not as a loss.
+- This corrects the wording of EXP-013: its 5-point gap was real on set A but should not be read as the tree's accuracy cost.
+- Cost is unchanged in kind: about 7x fewer comparisons (547 vs 3691 here) and one LLM call either way.
+- Retrieval held up on new questions: the gold abstract was retrieved 0.99 (flat) and 0.97 (tree) of the time.
+- Set B accuracy (0.65, 0.67) is a little higher than set A (0.62, 0.57), against a lower always-majority baseline (0.49 vs
+  0.53); different questions are not comparable point for point.
+**Limits:** one run per method on set B (LLM noise is about 3 points in total accuracy, EXP-007); the intervals treat
+questions as the sample and do not model LLM noise separately; set B's tree settings were frozen on set A's dev set, so B is
+a fair out-of-sample test of them; same model and dataset; 200 questions still cannot resolve gaps under about 3 points.

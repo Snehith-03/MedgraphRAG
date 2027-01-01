@@ -39,7 +39,7 @@ files that already hold its evidence, so writing is mostly assembling. Anything 
 |---|---|---|
 | EXP-001 | Flat RAG 0.72 on a 100-abstract pool | pool too easy (recall 1.00); single run |
 | EXP-002 | Paper-style greedy tree keeps the gold abstract 28-36%; tuned centroid beam-10 keeps 97% | tuned variant chosen on dev; does not beat flat on retrieval |
-| EXP-003 | Flat 0.64, tree-tuned 0.58 (p=0.18, a tie), tree-faithful 0.37 (p<0.001 worse) | tuned tree is ~7x fewer comparisons; comparisons are cheap local dot products |
+| EXP-003 | Flat 0.64, tree-tuned 0.58 (p=0.18), tree-faithful 0.37 (p<0.001 worse); after repeats (EXP-013) flat mean 0.62 vs tuned 0.57 on set A (gap 5 points); on 100 NEW questions (EXP-014) flat 0.65 vs tuned 0.67; over 200 questions the gap is +0.015, interval -0.018 to +0.048 | tuned tree is ~7x fewer comparisons; comparisons are cheap local dot products |
 | EXP-004/005/008 | Cited sentences supported 0.96 (flat) and 0.96 (tree-tuned) with the fixed splitter; random-passage control 0/142 and 1/144 | controls show wrong sources are caught, not subtle distortions |
 | EXP-006/008/011 | Checker vs a human on 40 stratified pairs: 32/40 as first entered (kappa 0.55), 34/40 after the human reviewed disagreements; 22/23 on 23 fresh pairs labelled by Claude only | one human labeller; hard cases over-sampled, not an accuracy figure; the human reviewed after seeing model labels, so quote the "as entered" numbers as the independent ones |
 | EXP-007 | Same setup run 3 times: 0.64, 0.61, 0.61; ~12% of answers flip between runs | corrected the earlier +/-0.08 guess; EXP-001's 0.72 is above all three |
@@ -47,7 +47,7 @@ files that already hold its evidence, so writing is mostly assembling. Anything 
 
 ## 6. Discussion and limitations (write these plainly; examiners reward it)
 - Retrieval is not the accuracy bottleneck: PubMedQA contexts omit the conclusion, capping accuracy near 0.6-0.67 even with the right abstract.
-- The tag tree ties flat embedding RAG on accuracy; its real advantage is cost against an LLM scan.
+- The tuned tag tree is not distinguishable from flat embedding RAG on accuracy: flat led by 5 points on set A, the tree led by 2 on a new set B, and over 200 questions the gap is 1.5 points with an interval that includes zero (EXP-013, EXP-014); its real advantage is cost against an LLM scan.
 - Not built: bottom-up refinement and LLM-generated query tags (the largest faithfulness gap); our "1 call" variant is not full U-Retrieval (D007).
 - One LLM, one dataset, one run per config for the tree; free-tier data may be used by the provider, so only public data was sent.
 - Checker: single non-independent labeller; unmeasured on subtle distortions.
