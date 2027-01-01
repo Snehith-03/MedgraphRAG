@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedGraphRAG-lite: faithful tag-tree retrieval, cheap and checkable</title>
+<meta name="description" content="Replay of logged results: flat RAG versus a MeSH tag tree on 100 PubMedQA questions, with an automatic check of every cited sentence.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#explorer">Skip to the question explorer</a>
+
+<header class="top">
+  <div class="wrap">
+    <p class="kicker">Final-year B.Tech project &middot; research prototype</p>
+    <h1>MedGraphRAG-lite</h1>
+    <p class="lead">Faithful tag-tree retrieval, cheap and checkable, using only free resources.</p>
+    <p class="replay" role="note"><strong>This page is a replay.</strong> Nothing runs live here: every answer below was produced earlier by the real pipeline and logged, and no key, server or model is involved. It is not medical advice.</p>
+  </div>
+</header>
+
+<main>
+<section class="wrap" aria-labelledby="sum-h">
+  <h2 id="sum-h">The results at a glance</h2>
+  <p class="muted" id="sum-intro"></p>
+  <div class="tablewrap">
+    <table id="summary">
+      <caption class="sr">Results per retrieval method on the same 100 questions, the same model and the same prompt</caption>
+      <thead>
+        <tr>
+          <th scope="col">Retrieval method</th>
+          <th scope="col">Answers correct</th>
+          <th scope="col">Cited sentences supported</th>
+          <th scope="col">Source abstract retrieved</th>
+          <th scope="col">Similarity comparisons per question</th>
+          <th scope="col">LLM calls per question</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <ul class="notes" id="sum-notes"></ul>
+</section>
+
+<section class="wrap" aria-labelledby="how-h">
+  <h2 id="how-h">How to read it</h2>
+  <dl class="terms">
+    <dt>Flat RAG</dt>
+    <dd>Embed the question and compare it with all 3,685 text chunks of 1,100 PubMed abstracts; give the top 5 to the model.</dd>
+    <dt>Tag tree</dt>
+    <dd>Group the abstracts into a tree using their MeSH tags, then search down the tree so far fewer comparisons are needed. The paper's greedy search was clearly worse on our free tags; the tuned search was 5 points below flat RAG on these 100 questions but 2 points above it on a second, independent set of 100, so no real difference in accuracy could be shown (see the repository). The page replays only this first set.</dd>
+    <dt>Supported</dt>
+    <dd>A small local language-inference model reads the passage the answer cited and says whether it backs the cited sentence. It agreed with one human labeller on about 80% of a deliberately hard 40-pair sample. It misses some subtle distortions, such as a hedge turned into a certainty, so &ldquo;supported&rdquo; is a screen, not a proof.</dd>
+  </dl>
+</section>
+
+<section class="wrap" id="explorer" aria-labelledby="exp-h">
+  <h2 id="exp-h">Explore the questions</h2>
+  <div class="controls">
+    <div class="field">
+      <label for="filter">Show</label>
+      <select id="filter">
+        <option value="all">All questions</option>
+        <option value="wrong">Questions the model got wrong (any method)</option>
+        <option value="unsupported">Answers with a sentence that is unsupported or badly cited</option>
+        <option value="differ">Methods disagree</option>
+      </select>
+    </div>
+    <div class="field grow">
+      <label for="qsel">Question</label>
+      <select id="qsel"></select>
+    </div>
+    <div class="nav">
+      <button type="button" id="prev" aria-label="Previous question">&larr; Previous</button>
+      <button type="button" id="next" aria-label="Next question">Next &rarr;</button>
+    </div>
+  </div>
+  <p class="count muted" id="count" aria-live="polite"></p>
+
+  <article class="qcard" id="qcard" aria-live="polite">
+    <h3 id="qtext"></h3>
+    <p class="gold">Reference label (PubMedQA experts): <strong id="gold"></strong>
+      &middot; <a id="srclink" href="#" target="_blank" rel="noopener">its source abstract on PubMed</a></p>
+    <div class="cols" id="cols"></div>
+  </article>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><a href="https://github.com/Snehith-03/MedgraphRAG" rel="noopener">Source code, experiment logs and decisions</a> (MIT licence).
+       Idea from the MedGraphRAG paper and its public repository; every line of code here was written for this project.
+       Questions come from PubMedQA (Jin et al., EMNLP-IJCNLP 2019). Abstract text is not republished: each source is a PubMed link.</p>
+    <p class="muted">All figures on this page come from single logged runs. Repeating the same run changes about 12% of individual answers and moves the total by about 3 points, so small gaps between methods are not evidence of a real difference.</p>
+  </div>
+</footer>
+
+<script src="replay.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
